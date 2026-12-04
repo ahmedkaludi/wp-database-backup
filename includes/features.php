@@ -1118,7 +1118,12 @@ function bkpforwp_sql_restore_replace($matches)
   if ($enc_pass) {
     require_once 'class-symmetric-encryption.php';
     $encryption = new WPDBBackupSymmetricEncryption();
-    return $encryption->decrypt($matches[0], $enc_pass, $enc_pass);
+    $plaintext  = $encryption->decrypt($matches[0], $enc_pass, $enc_pass);
+    // The dump quotes this value with ". Escape the decrypted text the same way
+    // the backup writer escapes every other literal before it is spliced back in.
+    if ( is_string( $plaintext ) ) {
+      return esc_sql( $plaintext );
+    }
   }
   return $matches[0];
 }

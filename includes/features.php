@@ -15,11 +15,195 @@ function wpdbbkp_log( $message ) {
 	}
 }
 
+/**
+ * Whether the current user may import a site archive.
+ *
+ * On Multisite the archive is written into network-shared themes and plugins,
+ * which only a Super Admin may modify. A single-site Administrator still uses
+ * manage_options.
+ *
+ * @return bool
+ */
+function wpdbbkp_user_can_migrate_site() {
+	if ( is_multisite() ) {
+		return is_super_admin();
+	}
+	return current_user_can( 'manage_options' );
+}
+
+/**
+ * Directory that holds chunked migration uploads.
+ *
+ * @return string
+ */
+function wpdbbkp_migration_temp_dir() {
+	return wp_normalize_path( WP_CONTENT_DIR . '/uploads/wpdbbkp/temp' );
+}
+
+/**
+ * .zip path confined to the migration temp directory.
+ *
+ * @param string $file_name Requested archive name.
+ * @return string|WP_Error
+ */
+function wpdbbkp_migration_zip_path( $file_name ) {
+	$file_name = wp_basename( str_replace( '\\', '/', (string) $file_name ) );
+	$file_name = sanitize_file_name( $file_name );
+
+	if ( '' === $file_name || ! preg_match( '/\.zip$/i', $file_name ) ) {
+		return new WP_Error(
+			'wpdbbkp_invalid_archive',
+			esc_html__( 'Only a .zip backup can be uploaded.', 'wpdbbkp' )
+		);
+	}
+
+	$temp_dir  = wpdbbkp_migration_temp_dir();
+	$file_path = wp_normalize_path( $temp_dir . '/' . $file_name );
+	$prefix    = trailingslashit( $temp_dir );
+
+	if ( 0 !== strpos( $file_path, $prefix ) ) {
+		return new WP_Error(
+			'wpdbbkp_invalid_path',
+			esc_html__( 'Invalid upload path.', 'wpdbbkp' )
+		);
+	}
+
+	return $file_path;
+}
+
+/**
+ * PHP and server-config names that execute code when written under themes or plugins.
+ *
+ * @param string $path Archive entry or file name.
+ * @return bool
+ */
+function wpdbbkp_migration_entry_is_executable( $path ) {
+	$base = strtolower( wp_basename( str_replace( '\\', '/', (string) $path ) ) );
+	$base = preg_replace( '/::\$.*$/', '', $base );
+	$base = rtrim( $base, ". \t" );
+	if ( in_array( $base, array( '.htaccess', '.user.ini', '.php.ini' ), true ) ) {
+		return true;
+	}
+
+	$extension = strtolower( pathinfo( $base, PATHINFO_EXTENSION ) );
+	$blocked   = array( 'php', 'phtml', 'php3', 'php4', 'php5', 'php7', 'php8', 'phar', 'pht', 'phps' );
+
+	return in_array( $extension, $blocked, true );
+}
+
+/**
+ * Reject null bytes, parent-directory segments, and absolute paths.
+ *
+ * @param string $entry Zip entry name.
+ * @return bool
+ */
+function wpdbbkp_migration_entry_is_unsafe( $entry ) {
+	$entry = (string) $entry;
+	if ( '' === $entry || false !== strpos( $entry, "\0" ) ) {
+		return true;
+	}
+
+	$normalized = str_replace( '\\', '/', $entry );
+	if ( isset( $normalized[0] ) && '/' === $normalized[0] ) {
+		return true;
+	}
+	if ( preg_match( '#^[a-zA-Z]:#', $normalized ) ) {
+		return true;
+	}
+	if ( preg_match( '#(^|/)\.\.(/|$)#', $normalized ) ) {
+		return true;
+	}
+
+	return false;
+}
+
+/**
+ * Whether a backup-relative path is inside themes or plugins.
+ *
+ * @param string $normalized_entry Path relative to the archive root.
+ * @return bool
+ */
+function wpdbbkp_migration_entry_in_code_tree( $normalized_entry ) {
+	$normalized_entry = ltrim( str_replace( '\\', '/', (string) $normalized_entry ), '/' );
+	return (bool) preg_match( '#^wp-content/(plugins|themes)/#', $normalized_entry );
+}
+
+/**
+ * Whether a destination is the shared plugins or themes directory, or inside it.
+ *
+ * @param string $destination Filesystem destination.
+ * @return bool
+ */
+function wpdbbkp_path_is_under_code_dir( $destination ) {
+	$destination = wp_normalize_path( $destination );
+	$roots       = array(
+		wp_normalize_path( WP_CONTENT_DIR . '/plugins' ),
+		wp_normalize_path( WP_CONTENT_DIR . '/themes' ),
+	);
+
+	foreach ( $roots as $root ) {
+		if ( $destination === $root || 0 === strpos( $destination, trailingslashit( $root ) ) ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Strip the detected backup root from an archive entry.
+ *
+ * @param string $entry       Zip entry name.
+ * @param string $root_folder Detected root, with a trailing slash.
+ * @return string
+ */
+function wpdbbkp_migration_normalize_entry( $entry, $root_folder ) {
+	$normalized  = str_replace( '\\', '/', (string) $entry );
+	$root_folder = str_replace( '\\', '/', (string) $root_folder );
+
+	if ( '' !== $root_folder && 0 === strpos( $normalized, $root_folder ) ) {
+		$normalized = substr( $normalized, strlen( $root_folder ) );
+	}
+
+	return $normalized;
+}
+
+/**
+ * Reject zip-slip paths and unauthorized executable files before extraction.
+ *
+ * @param ZipArchive $zip         Open archive.
+ * @param string     $root_folder Detected backup root, including the trailing slash.
+ * @return true|WP_Error
+ */
+function wpdbbkp_validate_migration_archive( $zip, $root_folder ) {
+	$can_write_code = wpdbbkp_user_can_migrate_site();
+
+	for ( $i = 0; $i < $zip->numFiles; $i++ ) {
+		$entry = $zip->getNameIndex( $i );
+		if ( ! is_string( $entry ) || wpdbbkp_migration_entry_is_unsafe( $entry ) ) {
+			return new WP_Error(
+				'wpdbbkp_unsafe_archive',
+				esc_html__( 'The archive contains an unsafe path.', 'wpdbbkp' )
+			);
+		}
+
+		$normalized = wpdbbkp_migration_normalize_entry( $entry, $root_folder );
+		if ( wpdbbkp_migration_entry_in_code_tree( $normalized ) && wpdbbkp_migration_entry_is_executable( $normalized ) && ! $can_write_code ) {
+			return new WP_Error(
+				'wpdbbkp_executable_archive',
+				esc_html__( 'The archive contains PHP or server-config files in themes or plugins, which only a network Super Admin can import.', 'wpdbbkp' )
+			);
+		}
+	}
+
+	return true;
+}
+
 // Anonimization code
 add_filter('wpdbbkp_process_db_fields', 'bkpforwp_anonimize_database', 10, 3);
 add_action('wp_ajax_wpdbbkp_check_extract_status', 'wpdbbkp_check_extract_status');
 function wpdbbkp_check_extract_status(){
-  if ( ! current_user_can( 'manage_options' ) ) {
+  if ( ! wpdbbkp_user_can_migrate_site() ) {
     wp_send_json_error( esc_html__( 'Permission denied.', 'wpdbbkp' ) );
     return;
   }
@@ -40,7 +224,7 @@ function wpdbbkp_check_extract_status(){
 
 add_action('wp_ajax_wpdbbkp_upload_site_chunk', 'wpdbbkp_upload_site_chunk');
 function wpdbbkp_upload_site_chunk() {
-    if ( ! current_user_can( 'manage_options' ) ) {
+    if ( ! wpdbbkp_user_can_migrate_site() ) {
       wp_send_json_error( esc_html__( 'Permission denied.', 'wpdbbkp' ) );
       return;
     }
@@ -52,13 +236,23 @@ function wpdbbkp_upload_site_chunk() {
       wp_send_json_error( esc_html__( 'Invalid request.', 'wpdbbkp' ) );
     }
 
-    $upload_dir = WP_CONTENT_DIR . '/uploads/wpdbbkp/temp';
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized in wpdbbkp_migration_zip_path().
+    $file_path = wpdbbkp_migration_zip_path( wp_unslash( $_POST['fileName'] ) );
+    if ( is_wp_error( $file_path ) ) {
+      wp_send_json_error( $file_path->get_error_message() );
+    }
+
+    $upload_dir = wpdbbkp_migration_temp_dir();
     wp_mkdir_p( $upload_dir );
 
-    wpdbbkp_protect_temp_directory( $upload_dir );
+    $real_temp = realpath( $upload_dir );
+    $real_dest = realpath( dirname( $file_path ) );
+    if ( false === $real_temp || false === $real_dest || wp_normalize_path( $real_temp ) !== wp_normalize_path( $real_dest ) ) {
+      wp_send_json_error( esc_html__( 'Invalid upload path.', 'wpdbbkp' ) );
+    }
 
-    $file_name = sanitize_file_name( wp_unslash( $_POST['fileName'] ) );
-    $file_path = $upload_dir . '/' . $file_name;
+    wpdbbkp_protect_temp_directory( $upload_dir );
+    wpdbbkp_deny_public_backup_access( $upload_dir );
 
     $chunk_tmp = isset( $_FILES['file']['tmp_name'] ) ? $_FILES['file']['tmp_name'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated with is_uploaded_file().
 
@@ -76,7 +270,7 @@ function wpdbbkp_extract_uploaded_site() {
 
   try {
 
-      if ( ! current_user_can( 'manage_options' ) ) {
+      if ( ! wpdbbkp_user_can_migrate_site() ) {
         wp_send_json_error( esc_html__( 'Permission denied.', 'wpdbbkp' ) );
         return;
       }
@@ -107,11 +301,13 @@ function wpdbbkp_extract_uploaded_site() {
 
 
 
-      $upload_dir = WP_CONTENT_DIR . '/uploads/wpdbbkp/temp';
+      $upload_dir = wpdbbkp_migration_temp_dir();
 
-      $backup_file = $upload_dir . '/' . sanitize_file_name( wp_unslash( $_POST['fileName'] ) );
-
-
+      // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized in wpdbbkp_migration_zip_path().
+      $backup_file = wpdbbkp_migration_zip_path( wp_unslash( $_POST['fileName'] ) );
+      if ( is_wp_error( $backup_file ) ) {
+          throw new Exception( $backup_file->get_error_message() );
+      }
 
       if (!file_exists($backup_file)) {
 
@@ -133,10 +329,6 @@ function wpdbbkp_extract_uploaded_site() {
 
 
 
-      wp_mkdir_p( $extract_path );
-
-
-
       wpdbbkp_log("ZIP contains " . $zip->numFiles . " files");
 
 
@@ -149,11 +341,20 @@ function wpdbbkp_extract_uploaded_site() {
 
           $entry = $zip->getNameIndex($i);
 
-          if (preg_match('#^(.*?)/wp-content/#', $entry, $matches)) {
+          if ( ! is_string( $entry ) ) {
+              continue;
+          }
 
-              $root_folder = $matches[1] . '/';
+          $entry_for_root = str_replace( '\\', '/', $entry );
 
-              break;
+          if (preg_match('#^(.*?)/wp-content/#', $entry_for_root, $matches)) {
+
+              $candidate = $matches[1] . '/';
+
+              if ( ! wpdbbkp_migration_entry_is_unsafe( $candidate ) ) {
+                  $root_folder = $candidate;
+                  break;
+              }
 
           }
 
@@ -161,7 +362,17 @@ function wpdbbkp_extract_uploaded_site() {
 
       wpdbbkp_log("Detected root folder: $root_folder");
 
+      $archive_check = wpdbbkp_validate_migration_archive( $zip, $root_folder );
+      if ( is_wp_error( $archive_check ) ) {
+          $zip->close();
+          wp_delete_file( $backup_file );
+          if ( is_dir( $extract_path ) ) {
+              wpdbbkp_delete_folder( $extract_path );
+          }
+          throw new Exception( $archive_check->get_error_message() );
+      }
 
+      wp_mkdir_p( $extract_path );
 
       
 
@@ -169,7 +380,11 @@ function wpdbbkp_extract_uploaded_site() {
 
           $entry = $zip->getNameIndex($i);
 
-          $normalized_entry = str_replace($root_folder, '', $entry);
+          if ( ! is_string( $entry ) ) {
+              continue;
+          }
+
+          $normalized_entry = wpdbbkp_migration_normalize_entry( $entry, $root_folder );
 
 
 
@@ -470,7 +685,8 @@ function wpdbbkp_move_extracted_files( $source, $destination, $ignore = array() 
 
 	wp_mkdir_p( $destination );
 
-	$files = array_diff( scandir( $source ), array( '.', '..' ) );
+	$restrict_code = wpdbbkp_path_is_under_code_dir( $destination ) && ! wpdbbkp_user_can_migrate_site();
+	$files         = array_diff( scandir( $source ), array( '.', '..' ) );
 	foreach ( $files as $file ) {
 		$src_file  = rtrim( $source, '/' ) . '/' . $file;
 		$dest_file = rtrim( $destination, '/' ) . '/' . $file;
@@ -479,9 +695,18 @@ function wpdbbkp_move_extracted_files( $source, $destination, $ignore = array() 
 			continue;
 		}
 
+		if ( $restrict_code && ! is_dir( $src_file ) && wpdbbkp_migration_entry_is_executable( $file ) ) {
+			wpdbbkp_log( 'Skipped executable file: ' . $file );
+			continue;
+		}
+
 		set_transient( 'wpdbbkp_track_progress', 'Copying: ' . $dest_file, 3600 );
 
 		if ( is_dir( $src_file ) ) {
+			if ( $restrict_code ) {
+				wpdbbkp_move_extracted_files( $src_file, $dest_file, $ignore );
+				continue;
+			}
 			if ( $wp_filesystem->exists( $dest_file ) ) {
 				wpdbbkp_delete_directory( $dest_file );
 			}

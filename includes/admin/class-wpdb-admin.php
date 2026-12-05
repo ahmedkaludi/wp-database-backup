@@ -1245,11 +1245,15 @@ text-align: center;">
 	<div class="msub-tab-block" id="msub-tab-block-import" style="padding:20px;display:none">
 	<div style="border: 5px dotted #5cb85c;margin: 0 auto;padding: 20px;border-radius: 10px;
 text-align: center;">
-		<input type="file"  accept=".zip,.rar,.7zip" id="wpdbbkp-upload-import" style="display:none"y/>
+		<?php if ( is_multisite() && ! is_super_admin() ) { ?>
+		<p><?php echo esc_html__( 'Site import writes shared themes and plugins and is limited to a network Super Admin.', 'wpdbbkp' ); ?></p>
+		<?php } else { ?>
+		<input type="file"  accept=".zip" id="wpdbbkp-upload-import" style="display:none"y/>
 		<a href="#" id="wpdbbkp-create-full-import" class="btn btn-success"> <span class="glyphicon glyphicon-plus-sign"></span> <?php echo esc_html__('Select File to Import', 'wpdbbkp');?></a>
 		<a href="#" id="wpdbbkp-start-full-import" class="btn btn-success" style="display:none"> <span class="glyphicon glyphicon-plus-sign"></span> <?php echo esc_html__('Start Import', 'wpdbbkp');?></a>
 		<a href="#" id="wpdbbkp-stop-full-import" class="btn btn-danger wpdbbkp-cancel-btn" style="display:none;margin-bottom: 20px;margin-left: 10px;" > <span class="glyphicon glyphicon-ban"></span><?php  echo esc_html__('Stop Backup Process', 'wpdbbkp');?></a>
 		<p style="font-weight: bold;font-size: 14px;margin-top: 5px;color:#5cb85c" id="imported-file-name"></p>
+		<?php } ?>
 
 		<div id="wpdb-import-process" style="display:none">
 			<div class="text-center"><img width="50" height="50" src="<?php echo esc_url(WPDB_PLUGIN_URL . "/assets/images/icon_loading.gif"); /* phpcs:ignore PluginCheck.CodeAnalysis.ImageFunctions.NonEnqueuedImage */ ?>">

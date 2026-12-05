@@ -16,14 +16,17 @@ function handleNavigateChildTab(event,type){
 function countSlices(fileSize, chunkSize) {
     return Math.ceil(fileSize / chunkSize);
 }
-document.getElementById('wpdbbkp-upload-import').addEventListener('change', function (event) {
+var wpdbbkpUploadImport = document.getElementById('wpdbbkp-upload-import');
+if (wpdbbkpUploadImport) {
+	wpdbbkpUploadImport.addEventListener('change', function (event) {
 	
     const file = event.target.files[0];
     if (!file) return;
 	var filename = file.name;
 	document.getElementById('imported-file-name').innerHTML = filename;
 	document.getElementById('wpdbbkp-start-full-import').style.display='';
-});
+	});
+}
 
 	jQuery(document).ready(function($) {
 		let chunkSize = 2 * 1024 * 1024; // 2MB chunk size
@@ -32,7 +35,7 @@ document.getElementById('wpdbbkp-upload-import').addEventListener('change', func
 		let file;
 
 		$('#wpdbbkp-start-full-import').click(function() {
-			if (fileInput[0].files.length === 0) {
+			if (!fileInput.length || fileInput[0].files.length === 0) {
 				alert("Please select a ZIP file to upload.");
 				return;
 			}
@@ -126,7 +129,11 @@ document.getElementById('wpdbbkp-upload-import').addEventListener('change', func
 jQuery(document).ready(function($){
 	
 	$(document).on('click', '#wpdbbkp-create-full-import', function(e){
-		document.getElementById('wpdbbkp-upload-import').click();
+		e.preventDefault();
+		var input = document.getElementById('wpdbbkp-upload-import');
+		if (input) {
+			input.click();
+		}
 	});
 	$('#wpdbbkp-create-full-export').attr('disabled', true);
 	$(document).on('click', '#wpdbbkp-create-full-export', function(e){

@@ -4,9 +4,9 @@ License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Tags: Database backup, backup, cloud backup, files backup, wordpress backup.
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 5.6.20
-Stable tag: 7.16
+Stable tag: 7.17
 
 Create & Restore Database Backup easily on single click. Manual or automated backups (backup to Dropbox, Google drive, Amazon s3,FTP,Email).
 
@@ -77,6 +77,11 @@ Bug reports for WP Database Backup  are [welcomed on GitHub](https://github.com/
 4. Backup for WP plugin settings screen showing backup and log configuration options.
 
 == Changelog ==
+= 7.17 =
+* 05-12-2026
+* Fix: Incorrect Authorization to Authenticated (Administrator+) via AJAX Actions disclosed by Wordfence (Sawyer)
+* Fix: Unauthenticated Second-Order SQL Injection via WooCommerce Guest Checkout when using Encrypted data restore disclosed by Wordfence (Bonnie Hines)
+
 = 7.16 =
 * 24-11-2026
 * New: BFCM 2026 promo banner

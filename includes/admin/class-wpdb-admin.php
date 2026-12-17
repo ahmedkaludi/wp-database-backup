@@ -10,6 +10,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Escape a dump value for a later restore request.
+ *
+ * wpdb::_real_escape() turns every % into this request's placeholder.
+ * The dump is executed later, so the placeholder has to be removed now
+ * or each % is stored 65 bytes longer than the serialized length.
+ *
+ * @param mixed $value Scalar column value.
+ * @return string Escaped literal, without surrounding quotes.
+ */
+function wpdbbkp_escape_for_sql_dump( $value ) {
+	global $wpdb;
+	return $wpdb->remove_placeholder_escape( $wpdb->_real_escape( $value ) );
+}
+
+/**
  * Main class wpdb_admin.
  *
  * @class Wpdb_Admin
@@ -2332,7 +2347,7 @@ text-align: center;">
 							$result_o_index = count( $result[0] );
 							$j=0;
 							foreach ($row as $key => $value) {
-								$row[ $key] = $wpdb->_real_escape( apply_filters( 'wpdbbkp_process_db_fields', $row[$key],$table,$key) );
+								$row[ $key] = wpdbbkp_escape_for_sql_dump( apply_filters( 'wpdbbkp_process_db_fields', $row[$key],$table,$key) );
 								$output   .= ( isset( $row[ $key ] ) ) ? '"' . $row[ $key ] . '"' : '""';
 								if ( $j < ( $result_o_index - 1 ) ) {
 									$output .= ',';
@@ -2447,7 +2462,7 @@ text-align: center;">
 						$result_o_index = count( $row );
 						$j = 0;
 						foreach ( $row as $key => $value ) {
-							$row[ $key ] = $wpdb->_real_escape( apply_filters( 'wpdbbkp_process_db_fields', $value, $table, $key ) );
+							$row[ $key ] = wpdbbkp_escape_for_sql_dump( apply_filters( 'wpdbbkp_process_db_fields', $value, $table, $key ) );
 							$output .= ( isset( $row[ $key ] ) ) ? '"' . $row[ $key ] . '"' : '""';
 							if ( $j < ( $result_o_index - 1 ) ) {
 								$output .= ',';
@@ -2472,7 +2487,7 @@ text-align: center;">
 				$result_o_index = count( $row );
 				$j = 0;
 				foreach ( $row as $key => $value ) {
-					$row[ $key ] = $wpdb->_real_escape( apply_filters( 'wpdbbkp_process_db_fields', $value, $table, $key ) );
+					$row[ $key ] = wpdbbkp_escape_for_sql_dump( apply_filters( 'wpdbbkp_process_db_fields', $value, $table, $key ) );
 					$output .= ( isset( $row[ $key ] ) ) ? '"' . $row[ $key ] . '"' : '""';
 					if ( $j < ( $result_o_index - 1 ) ) {
 						$output .= ',';

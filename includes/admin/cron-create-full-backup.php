@@ -488,13 +488,12 @@ if(!function_exists('wpdbbkp_cron_create_mysql_backup')){
 	 * @return string SQL INSERT statements.
 	 */
 	function wpdbbkp_create_sql_insert_statements($table, $rows) {
-		global $wpdb;
 		$output = '';
 		foreach ($rows as $row) {
 			$output .= 'INSERT INTO `' . $table . '` VALUES(';
 			$values = array();
 			foreach ($row as $value) {
-				$values[] = isset($value) ? '"' . $wpdb->_real_escape($value) . '"' : 'NULL';
+				$values[] = isset($value) ? '"' . wpdbbkp_escape_for_sql_dump( $value ) . '"' : 'NULL';
 			}
 			$output .= implode(',', $values) . ");\n";
 		}

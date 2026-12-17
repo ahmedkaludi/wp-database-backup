@@ -342,7 +342,7 @@ function wpdbbkp_save_remote_token()
         return;
     }
 
-    if (!current_user_can('manage_options')) {
+    if ( ! wpdbbkp_user_can_manage_backups() ) {
         $json_response['message'] = 'Unauthorized request';
         return;
     }

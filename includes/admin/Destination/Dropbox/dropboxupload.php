@@ -22,7 +22,7 @@ if ( isset( $_GET['action'] ) && 'deleteauth' === $_GET['action'] ) {
 		echo '<div id="message" class="error"><p> Dropbox API: ' . esc_attr( $e->getMessage() ) . ' </p></div>';
 	}
 	update_option( 'wpdb_dropboxtoken', '' , false);
-	wp_safe_redirect( site_url() . '/wp-admin/admin.php?page=wp-database-backup&notification=deleteauth' );
+	wp_safe_redirect( wpdbbkp_backup_admin_url( array( 'notification' => 'deleteauth' ) ) );
 
 }
 
@@ -73,7 +73,7 @@ $wpdbbkp_dropboxtoken      = ! empty( $wpdb_dropboxtoken ) ? maybe_unserialize( 
 					}
 					?>
 					<br><br>
-					<a class="button secondary" href="<?php echo esc_url( site_url() . '/wp-admin/admin.php?page=wp-database-backup&action=deleteauth&_wpnonce=' . $nonce ); ?> " title="<?php esc_html_e( 'Unlink Dropbox Account', 'wpdbbkp' ); ?>"><?php esc_html_e( 'Unlink Dropbox Account', 'wpdbbkp' ); ?></a>
+					<a class="button secondary" href="<?php echo esc_url( wpdbbkp_backup_admin_url( array( 'action' => 'deleteauth', '_wpnonce' => $nonce ) ) ); ?> " title="<?php esc_html_e( 'Unlink Dropbox Account', 'wpdbbkp' ); ?>"><?php esc_html_e( 'Unlink Dropbox Account', 'wpdbbkp' ); ?></a>
 					<p><?php echo esc_html__('Unlink Dropbox Account for local backups.', 'wpdbbkp'); ?></p>
 				<?php } ?>
 			</td>

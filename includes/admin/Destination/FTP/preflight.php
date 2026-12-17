@@ -37,7 +37,7 @@ if ( '' === (string) $wpdbbkp_subdir || '/' === $wpdbbkp_subdir ) {
 	$wpdbbkp_subdir = trim( str_replace( '\\', '/', $wpdbbkp_subdir ), '/' );
 }
 
-if ( $wpdbbkp_host && is_admin() && current_user_can( 'manage_options' ) ) {
+if ( $wpdbbkp_host && is_admin() && wpdbbkp_user_can_manage_backups() ) {
 	// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 	$wpdbbkp_conn = @ftp_connect( $wpdbbkp_host, $wpdbbkp_port, 90 );
 	if ( ! $wpdbbkp_conn ) {

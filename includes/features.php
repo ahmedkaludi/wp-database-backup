@@ -32,6 +32,58 @@ function wpdbbkp_user_can_migrate_site() {
 }
 
 /**
+ * Whether the current user may create, download, restore, or delete backups.
+ *
+ * On Multisite a backup covers the shared network database, so only a Super
+ * Admin may run it. A single-site Administrator still uses manage_options.
+ *
+ * @return bool
+ */
+function wpdbbkp_user_can_manage_backups() {
+	if ( is_multisite() ) {
+		return is_super_admin();
+	}
+	return current_user_can( 'manage_options' );
+}
+
+/**
+ * Whether this request is running on a Multisite sub-site.
+ *
+ * Scheduled backups have no logged-in user. Only the main site may dump or
+ * restore the shared database.
+ *
+ * @return bool
+ */
+function wpdbbkp_is_multisite_subsite() {
+	if ( ! is_multisite() ) {
+		return false;
+	}
+	return (int) get_current_blog_id() !== (int) get_main_site_id();
+}
+
+/**
+ * Admin URL for the Backups screen.
+ *
+ * On Multisite the screen is registered in Network Admin.
+ *
+ * @param array $args Query arguments. page defaults to wp-database-backup.
+ * @return string
+ */
+function wpdbbkp_backup_admin_url( $args = array() ) {
+	if ( ! is_array( $args ) ) {
+		$args = array();
+	}
+	$args = array_merge(
+		array(
+			'page' => 'wp-database-backup',
+		),
+		$args
+	);
+	$base = is_multisite() ? network_admin_url( 'admin.php' ) : admin_url( 'admin.php' );
+	return add_query_arg( $args, $base );
+}
+
+/**
  * Directory that holds chunked migration uploads.
  *
  * @return string

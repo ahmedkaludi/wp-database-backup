@@ -9,15 +9,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-add_action( 'wpdbbkp_db_backup_completed', array( 'WPDatabaseBackupGenericS3', 'wp_db_backup_completed' ) );
-add_action( 'wp_ajax_test_generics3_connection', array( 'WPDatabaseBackupGenericS3', 'ajax_test_connection' ) );
+add_action( 'wpdbbkp_db_backup_completed', array( 'WPDBBackupGenericS3', 'wp_db_backup_completed' ) );
+add_action( 'wp_ajax_test_generics3_connection', array( 'WPDBBackupGenericS3', 'ajax_test_connection' ) );
 
 /**
- * WPDatabaseBackupGenericS3 Class.
+ * WPDBBackupGenericS3 Class.
  *
- * @class WPDatabaseBackupGenericS3
+ * @class WPDBBackupGenericS3
  */
-class WPDatabaseBackupGenericS3 {
+class WPDBBackupGenericS3 {
 
 	/**
 	 * Log Generic S3 messages when debug logging is enabled.
@@ -45,8 +45,8 @@ class WPDatabaseBackupGenericS3 {
 		}
 
 		// Check user capabilities
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( 'Insufficient permissions' );
+		if ( ! wpdbbkp_user_can_manage_backups() ) {
+			wp_die( esc_html__( 'You do not have permission to manage backups.', 'wpdbbkp' ), '', array( 'response' => 403 ) );
 		}
 
 		$results = self::testConnection();
@@ -112,7 +112,7 @@ class WPDatabaseBackupGenericS3 {
 
 			$results['messages'][] = 'Initializing S3 client with endpoint: ' . $endpoint;
 
-			$s3 = new WPDatabaseBackupGenericS3Client( $access_key, $secret_key, $endpoint );
+			$s3 = new WPDBBackupGenericS3Client( $access_key, $secret_key, $endpoint );
 
 			$results['messages'][] = 'Testing bucket listing...';
 			$buckets = $s3->listBuckets();
@@ -180,7 +180,7 @@ class WPDatabaseBackupGenericS3 {
 				}
 
 				// Initialize S3 client with custom endpoint
-				$s3 = new WPDatabaseBackupGenericS3Client( $access_key, $secret_key, $endpoint );
+				$s3 = new WPDBBackupGenericS3Client( $access_key, $secret_key, $endpoint );
 
 				// Verify bucket exists or try to create it
 				$bucket_exists = false;
@@ -242,9 +242,9 @@ class WPDatabaseBackupGenericS3 {
 /**
  * Generic S3 Client Class for S3-compatible storage.
  *
- * @class WPDatabaseBackupGenericS3Client
+ * @class WPDBBackupGenericS3Client
  */
-class WPDatabaseBackupGenericS3Client {
+class WPDBBackupGenericS3Client {
 
 	/**
 	 * AWS Access key
@@ -443,7 +443,7 @@ class WPDatabaseBackupGenericS3Client {
 		$headers['Authorization'] = $authorization_header;
 
 		// Debug logging for AWS4 signature (admin-only, when explicitly requested).
-		if ( defined( 'WP_DEBUG' ) && WP_DEBUG && current_user_can( 'manage_options' ) && isset( $_GET['debug_generics3'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Debug flag for administrators only.
+		if ( defined( 'WP_DEBUG' ) && WP_DEBUG && wpdbbkp_user_can_manage_backups() && isset( $_GET['debug_generics3'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Debug flag for administrators only.
 			self::log( 'GenericS3: AWS4 Signature Details - URL: ' . $url . ', Region: ' . $region . ', Credential Scope: ' . $credential_scope );
 			self::log( 'GenericS3: Canonical URI: ' . $canonical_uri );
 			self::log( 'GenericS3: Authorization: ' . substr( $authorization_header, 0, 100 ) . '...' );

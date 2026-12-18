@@ -6,7 +6,7 @@ Tags: Database backup, backup, cloud backup, files backup, wordpress backup.
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 5.6.20
-Stable tag: 7.17
+Stable tag: 7.18
 
 Create & Restore Database Backup easily on single click. Manual or automated backups (backup to Dropbox, Google drive, Amazon s3,FTP,Email).
 
@@ -77,6 +77,11 @@ Bug reports for WP Database Backup  are [welcomed on GitHub](https://github.com/
 4. Backup for WP plugin settings screen showing backup and log configuration options.
 
 == Changelog ==
+= 7.18 =
+* 18-12-2026
+* Fix: Multisite sub-site Administrators could download and restore the entire network database. Backup, download, restore, and delete now require a Super Admin.
+* Fix: PHP SQL dumps wrote WordPress's % placeholder into the file, so a later restore stored each percent 65 bytes longer and corrupted serialized values.
+
 = 7.17 =
 * 05-12-2026
 * Fix: Incorrect Authorization to Authenticated (Administrator+) via AJAX Actions disclosed by Wordfence (Sawyer)

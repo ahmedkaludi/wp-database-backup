@@ -47,7 +47,7 @@ public static function wp_db_backup_completed( &$args ) {
         $client = new Google_Client();
         $client->setClientId( $client_id );
         $client->setClientSecret( $client_secret );
-        $client->setRedirectUri( site_url() . '/wp-admin/admin.php?page=wp-database-backup&action=auth' );
+        $client->setRedirectUri( wpdbbkp_backup_admin_url( array( 'action' => 'auth' ) ) );
         $client->setScopes( array( 'https://www.googleapis.com/auth/drive' ) );
 
         $service = new Google_DriveService( $client );

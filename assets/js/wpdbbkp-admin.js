@@ -298,7 +298,7 @@ if(jQuery("#create_backup")){
 
 		document.getElementById("wpdbbkp_remote_backup").addEventListener("click", function() {
 
-            window.location.href = wpdbbkp_localize_admin_data.home_url+'/wp-admin/admin.php?page=wp-database-backup#tab_db_upgrade';	
+            window.location.href = wpdbbkp_localize_admin_data.backup_admin_url + '#tab_db_upgrade';	
             window.location.reload();
 		});
        }

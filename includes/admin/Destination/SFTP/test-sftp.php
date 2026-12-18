@@ -15,7 +15,7 @@ if ( ! function_exists( 'add_action' ) ) {
 	exit();
 }
 
-if ( ! current_user_can( 'manage_options' ) ) {
+if ( ! wpdbbkp_user_can_manage_backups() ) {
 	header( 'Status: 403 Forbidden' );
 	header( 'HTTP/1.1 403 Forbidden' );
 	exit();
@@ -46,7 +46,7 @@ function wpdbbkp_test_sftp() {
 	$wpdbbkp_auth_type_ = isset($wpdbbkp_sftp_details[ 'auth_type' ])?$wpdbbkp_sftp_details[ 'auth_type' ]:'password';
 	if ( is_admin() ) {
 		// If user has WP manage options permissions.
-		if ( current_user_can( 'manage_options' ) ) {
+		if ( wpdbbkp_user_can_manage_backups() ) {
 			// Connect to host ONLY if the 2 security conditions are valid / met.
 			$sftp = new SFTP( $host , $port );
 		}

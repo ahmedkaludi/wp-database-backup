@@ -40,7 +40,7 @@ if ( $wpdbbkp_host ) {
 	// If in WP Dashboard or Admin Panels.
 	if ( is_admin() ) {
 		// If user has WP manage options permissions.
-		if ( current_user_can( 'manage_options' ) ) {
+		if ( wpdbbkp_user_can_manage_backups() ) {
 			// Connect to host ONLY if the 2 security conditions are valid / met.
 			$wpdbbkp_sftp = new SFTP( $wpdbbkp_host, $wpdbbkp_port );
 			if ( ! $wpdbbkp_sftp ) {

@@ -48,7 +48,7 @@ if ( isset( $_POST['wpdb_google_drive'] ) && 'Y' === $_POST['wpdb_google_drive']
 		// Get your credentials from the APIs Console.
 		$wpdbbkp_client->setClientId( $wpdbbkp_client_id );
 		$wpdbbkp_client->setClientSecret( $wpdbbkp_client_secret );
-		$wpdbbkp_client->setRedirectUri( site_url() . '/wp-admin/admin.php?page=wp-database-backup&action=auth' );
+		$wpdbbkp_client->setRedirectUri( wpdbbkp_backup_admin_url( array( 'action' => 'auth' ) ) );
 		$wpdbbkp_client->setScopes( array( 'https://www.googleapis.com/auth/drive' ) );
 
 		$wpdbbkp_service = new Google_DriveService( $wpdbbkp_client );
@@ -65,7 +65,7 @@ if ( isset( $_POST['wpdb_google_drive'] ) && 'Y' === $_POST['wpdb_google_drive']
 		}
 	} elseif ( isset( $_POST['reset'] ) && 'Reset Configure' === $_POST['reset'] ) {
 		update_option( 'wpdb_dest_google_authCode', '' , false);
-		wp_safe_redirect( esc_url( site_url() . '/wp-admin/admin.php?page=wp-database-backup' ) );
+		wp_safe_redirect( wpdbbkp_backup_admin_url() );
 		exit;
 	}
 
@@ -114,7 +114,7 @@ if(!empty($wpdb_dest_google_auth_code) && !empty($wpdb_dest_google_client_key) &
 
 					<p><?php echo esc_html__('Back up WordPress database to google drive.', 'wpdbbkp') ?></p>
 					<p><?php echo esc_html__('Configure google account, you need to create Client ID &amp; Client secret from the API section ', 'wpdbbkp') ?><a href="https://code.google.com/apis/console/" target="_blank"><?php echo esc_html__('Google API Console', 'wpdbbkp') ?></a><?php echo esc_html__("' also use authorization redirecting url as", 'wpdbbkp') ?> <br>
-						<strong> <?php echo esc_url( site_url() . '/wp-admin/admin.php?page=wp-database-backup&action=auth' ); ?></strong></p>
+						<strong> <?php echo esc_url( wpdbbkp_backup_admin_url( array( 'action' => 'auth' ) ) ); ?></strong></p>
 					<p><?php echo esc_html__('For local backup leave the setting as it is', 'wpdbbkp') ?></p>
 
 					<div class="row form-group">

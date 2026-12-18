@@ -14,7 +14,7 @@ if ( ! function_exists( 'add_action' ) ) {
 	exit();
 }
 
-if ( ! current_user_can( 'manage_options' ) ) {
+if ( ! wpdbbkp_user_can_manage_backups() ) {
 	header( 'Status: 403 Forbidden' );
 	header( 'HTTP/1.1 403 Forbidden' );
 	exit();
@@ -39,7 +39,7 @@ if ( '' === $wpdbbkp_subdir ) {
 // If in WP Dashboard or Admin Panels.
 if ( is_admin() ) {
 	// If user has WP manage options permissions.
-	if ( current_user_can( 'manage_options' ) ) {
+	if ( wpdbbkp_user_can_manage_backups() ) {
 		$wpdbbkp_conn_id = ftp_connect( $wpdbbkp_host );
 	}
 }

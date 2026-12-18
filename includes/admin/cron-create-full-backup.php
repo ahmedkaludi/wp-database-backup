@@ -8,6 +8,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 add_action( 'init','wpdbbkp_fullbackup_scheduler_activation');
 
  function wpdbbkp_fullbackup_scheduler_activation() {
+	if ( wpdbbkp_is_multisite_subsite() ) {
+		wp_clear_scheduled_hook( 'wpdbkup_event_fullbackup' );
+		wp_clear_scheduled_hook( 'wpdbbkp_backup_files_cron' );
+		return;
+	}
 	$options = get_option( 'wp_db_backup_options' );
 	if ( ! wp_next_scheduled( 'wpdbkup_event_fullbackup' )) {
 		if(  true === isset( $options['enable_autobackups'] ) ){
@@ -58,7 +63,9 @@ function wpdbbkp_fullbackup_add_cron_schedules($schedules){
 
 add_filter('cron_schedules','wpdbbkp_fullbackup_add_cron_schedules');
 
-if ( ! wp_next_scheduled( 'wpdbbkp_backup_files_cron' ) ) {
+if ( wpdbbkp_is_multisite_subsite() ) {
+	wp_clear_scheduled_hook( 'wpdbbkp_backup_files_cron' );
+} elseif ( ! wp_next_scheduled( 'wpdbbkp_backup_files_cron' ) ) {
     if ( wpdbbkp_should_bg_cron_run() ) {
         wp_schedule_event( time(), 'ten_minutes', 'wpdbbkp_backup_files_cron' );
     }
@@ -99,7 +106,7 @@ add_action('wp_ajax_wpdbbkp_check_fullbackup_stat', 'wpdbbkp_check_fullbackup_st
 
 function wpdbbkp_check_fullbackup_stat(){
 	$wpdbbkp_fullbackup_stat=['status'=>'inactive'];
-	if(current_user_can('manage_options') && isset($_POST['wpdbbkp_admin_security_nonce']) && wp_verify_nonce(wp_unslash($_POST['wpdbbkp_admin_security_nonce']), 'wpdbbkp_ajax_check_nonce')){ //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- using as nonce
+	if(wpdbbkp_user_can_manage_backups() && isset($_POST['wpdbbkp_admin_security_nonce']) && wp_verify_nonce(wp_unslash($_POST['wpdbbkp_admin_security_nonce']), 'wpdbbkp_ajax_check_nonce')){ //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- using as nonce
 	 $stat=get_option('wpdbbkp_backupcron_status',false);
 	 if($stat=='active'){
 		$wpdbbkp_fullbackup_stat['status']='active'; 
@@ -119,7 +126,7 @@ add_action('wp_ajax_wpdbbkp_start_cron_manual', 'wpdbbkp_start_cron_manual');
 
 function wpdbbkp_start_cron_manual(){
 	$wpdbbkp_cron_manual=['status'=>'fail','msg'=>esc_html__('Invalid Action','wpdbbkp')];
-	if(current_user_can('manage_options') && isset($_POST['wpdbbkp_admin_security_nonce']) && wp_verify_nonce(wp_unslash( $_POST['wpdbbkp_admin_security_nonce']), 'wpdbbkp_ajax_check_nonce')){ //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- using as nonce
+	if(wpdbbkp_user_can_manage_backups() && isset($_POST['wpdbbkp_admin_security_nonce']) && wp_verify_nonce(wp_unslash( $_POST['wpdbbkp_admin_security_nonce']), 'wpdbbkp_ajax_check_nonce')){ //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- using as nonce
 	$wpdbbkp_cron_manual=['status'=>'success','msg'=>esc_html__('Cron Started','wpdbbkp')];
 	$token=wpdbbkp_token_gen();
 	update_option('wpdbbkp_api_token',$token, false);
@@ -152,13 +159,13 @@ function wpdbbkp_start_cron_manual(){
 add_action('wp_ajax_wpdbbkp_get_progress', 'wpdbbkp_get_progress');
 function wpdbbkp_get_progress(){
 	$wpdbbkp_progress=['status'=>'fail','msg'=>esc_html__('Unable to track progress, try reloading the page','wpdbbkp')];
-	if(isset($_POST['wpdbbkp_admin_security_nonce']) && wp_verify_nonce(wp_unslash( $_POST['wpdbbkp_admin_security_nonce'] ), 'wpdbbkp_ajax_check_nonce') && current_user_can( 'manage_options' )){ //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- using as nonce
+	if(isset($_POST['wpdbbkp_admin_security_nonce']) && wp_verify_nonce(wp_unslash( $_POST['wpdbbkp_admin_security_nonce'] ), 'wpdbbkp_ajax_check_nonce') && wpdbbkp_user_can_manage_backups()){ //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- using as nonce
 		$wpdbbkp_progress['backupcron_status']=esc_html(get_option('wpdbbkp_backupcron_status',false));
 		$wpdbbkp_progress['backupcron_step']=esc_html(get_option('wpdbbkp_backupcron_step',false));
 		$wpdbbkp_progress['backupcron_current']=esc_html(get_option('wpdbbkp_backupcron_current',false));
 		$wpdbbkp_progress['backupcron_progress']=esc_html(get_option('wpdbbkp_backupcron_progress',false));
 		$wpdbbkp_progress['status']='success';
-		$wpdbbkp_progress['redirect_url'] = esc_url(site_url() . '/wp-admin/admin.php?page=wp-database-backup&notification=create&_wpnonce='.wp_create_nonce( 'wp-database-backup' ));
+		$wpdbbkp_progress['redirect_url'] = esc_url( wpdbbkp_backup_admin_url( array( 'notification' => 'create', '_wpnonce' => wp_create_nonce( 'wp-database-backup' ) ) ) );
 	}
 	echo wp_json_encode($wpdbbkp_progress);
 	wp_die();
@@ -170,6 +177,12 @@ function wpdbbkp_get_progress(){
  *****************************************/
 
  function wpdbbkp_cron_backup(){
+		if ( wpdbbkp_is_multisite_subsite() ) {
+			if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
+				wp_die( esc_html__( 'You do not have permission to manage backups.', 'wpdbbkp' ), '', array( 'response' => 403 ) );
+			}
+			return;
+		}
 		// make sure only one backup process is started
 
 		$cron_condition = apply_filters('wpdbbkp_fullback_cron_condition',true);
@@ -475,13 +488,12 @@ if(!function_exists('wpdbbkp_cron_create_mysql_backup')){
 	 * @return string SQL INSERT statements.
 	 */
 	function wpdbbkp_create_sql_insert_statements($table, $rows) {
-		global $wpdb;
 		$output = '';
 		foreach ($rows as $row) {
 			$output .= 'INSERT INTO `' . $table . '` VALUES(';
 			$values = array();
 			foreach ($row as $value) {
-				$values[] = isset($value) ? '"' . $wpdb->_real_escape($value) . '"' : 'NULL';
+				$values[] = isset($value) ? '"' . wpdbbkp_escape_for_sql_dump( $value ) . '"' : 'NULL';
 			}
 			$output .= implode(',', $values) . ");\n";
 		}
@@ -903,11 +915,11 @@ if(!function_exists('wpdbbkp_cron_backup_event_process')){
 			WPDBBackupEmail::wp_db_backup_completed($args2);
 			WPDBBackupGoogle::wp_db_backup_completed($args2);
 			WPDBBackupDropbox::wp_db_backup_completed($args2);
-			WPDatabaseBackupS3::wp_db_backup_completed($args2);
-			WPDatabaseBackupGenericS3::wp_db_backup_completed($args2);
+			WPDBBackupS3::wp_db_backup_completed($args2);
+			WPDBBackupGenericS3::wp_db_backup_completed($args2);
 			WPDBBackupSFTP::wp_db_backup_completed($args2);
-			WPDatabaseBackupBB::wp_db_backup_completed($args2);
-			WPDatabaseBackupCD::wp_db_backup_completed($args2);
+			WPDBBackupBB::wp_db_backup_completed($args2);
+			WPDBBackupCD::wp_db_backup_completed($args2);
 			wpdbbkp_fullbackup_log($args2);
 			wpdbbkp_backup_completed_notification($args2);
 
@@ -1007,6 +1019,9 @@ function wpdbbkp_token_gen($length_of_string = 16)
 }
 
 function wpdbbkp_backup_files_cron_with_resume(){
+	if ( wpdbbkp_is_multisite_subsite() ) {
+		return false;
+	}
 
 	$trasient_lock = get_transient( 'wpdbbkp_backup_status','inactive');
 	$status_lock = get_option( 'wpdbbkp_backupcron_status','inactive');
@@ -1061,7 +1076,7 @@ function wpdbbkp_backup_files_cron_with_resume(){
 
  function wpdbbkp_stop_cron_manual(){
 	 $wpdbbkp_cron_manual=['status'=>'fail','msg'=>esc_html__('Invalid Action','wpdbbkp')];
-	 if(current_user_can('manage_options') && isset($_POST['wpdbbkp_admin_security_nonce']) && wp_verify_nonce(wp_unslash( $_POST['wpdbbkp_admin_security_nonce'] ) , 'wpdbbkp_ajax_check_nonce')){ //phpcs:ignore -- nonce verification
+	 if(wpdbbkp_user_can_manage_backups() && isset($_POST['wpdbbkp_admin_security_nonce']) && wp_verify_nonce(wp_unslash( $_POST['wpdbbkp_admin_security_nonce'] ) , 'wpdbbkp_ajax_check_nonce')){ //phpcs:ignore -- nonce verification
 		update_option('wpdbbkp_backupcron_status','inactive',false);
 		update_option('wpdbbkp_backupcron_step','Initialization',false);
 		update_option('wpdbbkp_backupcron_current','Fetching Config',false);

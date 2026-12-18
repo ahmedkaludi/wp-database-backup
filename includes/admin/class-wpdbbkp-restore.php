@@ -29,7 +29,10 @@ class Wpdbbkp_Restore {
         }
 
 
-        public function start( $id ) {      
+        public function start( $id ) {
+                if ( wpdbbkp_is_multisite_subsite() ) {
+                        return;
+                }
                 $options = get_option('wp_db_backup_backups');
                 if($id && isset($options[$id]['type']) && isset($options[$id]['dir'])){
                         $this->type = $options[$id]['type'];

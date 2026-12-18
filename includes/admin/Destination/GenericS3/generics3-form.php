@@ -71,8 +71,8 @@ if($wpdbbkp_destination_generics3==1 && !empty($wpdb_dest_generics3_endpoint) &&
 			if ( get_option( 'wpdb_dest_generics3_bucket_key' ) && get_option( 'wpdb_dest_generics3_bucket_secret' ) && get_option( 'wpdb_dest_generics3_endpoint' ) ) {
 
 				try {
-					if ( ! class_exists( 'WPDatabaseBackupGenericS3Client' ) ) {
-						require_once plugin_dir_path( __FILE__ ) . 'class-wpdatabasebackupgenerics3.php';
+					if ( ! class_exists( 'WPDBBackupGenericS3Client' ) ) {
+						require_once plugin_dir_path( __FILE__ ) . 'class-wpdbbackupgenerics3.php';
 					}
 
 					// Generic S3 access info.
@@ -91,7 +91,7 @@ if($wpdbbkp_destination_generics3==1 && !empty($wpdb_dest_generics3_endpoint) &&
 						echo "ERROR: CURL extension not loaded\n\n";
 					}
 
-					$wpdbbkp_s3 = new WPDatabaseBackupGenericS3Client( WPDBBKP_GENERICS3_ACCESS_KEY, WPDBBKP_GENERICS3_SECRET_KEY, WPDBBKP_GENERICS3_ENDPOINT );
+					$wpdbbkp_s3 = new WPDBBackupGenericS3Client( WPDBBKP_GENERICS3_ACCESS_KEY, WPDBBKP_GENERICS3_SECRET_KEY, WPDBBKP_GENERICS3_ENDPOINT );
 					$wpdbbkp_result = $wpdbbkp_s3->listBuckets();
 
 					if ( ! empty( $wpdbbkp_result ) && get_option( 'wpdb_dest_generics3_bucket' ) ) {

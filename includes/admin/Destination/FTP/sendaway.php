@@ -41,10 +41,9 @@ $wpdbbkp_conn = false;
  */
 $wpdbbkp_ftp_write_log = static function ( $log_file, $message ) {
 	unset( $log_file );
-	if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG ) {
-		return;
+	if ( function_exists( 'wpdbbkp_log' ) ) {
+		wpdbbkp_log( '[wpdbbkp] ' . $message );
 	}
-	error_log( '[wpdbbkp] ' . $message );
 };
 
 $wpdbbkp_ftp_write_log( $wpdbbkp_ftp_log, '===== FTP upload start =====' );

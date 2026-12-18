@@ -31,16 +31,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-if ( ! class_exists( 'WPDatabaseBackup' ) ) :
+if ( ! class_exists( 'WPDBBackup' ) ) :
 
 	/**
-	 * Main WPDatabaseBackup Class.
+	 * Main WPDBBackup Class.
 	 *
-	 * @class WPDatabaseBackup
+	 * @class WPDBBackup
 	 *
 	 * @version 7.11
 	 */
-	final class WPDatabaseBackup {
+	final class WPDBBackup {
 
 		/**
 		 * Plugin version
@@ -94,7 +94,6 @@ if ( ! class_exists( 'WPDatabaseBackup' ) ) :
 				define( 'WPDB_PLUGIN_URL', WP_CONTENT_URL . '/plugins/wp-database-backup' );
 			}
 			define( 'WPDB_PLUGIN_FILE', __FILE__ );
-			define('WP_BACKUP_PLUGIN_FILE',__FILE__ );
 			define( 'WPDB_PATH', plugin_dir_path( __FILE__ ) );
 			define( 'WPDB_ROOTPATH', str_replace( '\\', '/', ABSPATH ) );
 			define( 'WPDB_VERSION', $this->version );
@@ -223,7 +222,7 @@ endif;
  * Returns the main instance of WP to prevent the need to use globals.
  */
 function wpdb() {
-	return WPDatabaseBackup::instance();
+	return WPDBBackup::instance();
 }
 
 // Global for backwards compatibility.

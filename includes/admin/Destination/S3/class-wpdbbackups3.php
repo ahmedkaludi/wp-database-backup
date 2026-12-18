@@ -9,14 +9,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-add_action( 'wpdbbkp_db_backup_completed', array( 'WPDatabaseBackupS3', 'wp_db_backup_completed' ) );
+add_action( 'wpdbbkp_db_backup_completed', array( 'WPDBBackupS3', 'wp_db_backup_completed' ) );
 
 /**
- * WPDatabaseBackupS3 Class.
+ * WPDBBackupS3 Class.
  *
- * @class WPDatabaseBackupS3
+ * @class WPDBBackupS3
  */
-class WPDatabaseBackupS3 {
+class WPDBBackupS3 {
 
 	/**
 	 * Run after complete backup.

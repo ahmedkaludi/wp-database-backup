@@ -301,8 +301,8 @@ function wpdbbkp_get_progress(){
 // Function to upload a batch of files to Backblaze B2
 function wpdbbkp_upload_batch_to_server($batch) {
     foreach ($batch as $file_info) {
-		$bb_response = WPDatabaseBackupBB::upload_backup_to_backblaze($file_info['file_path'], $file_info['file_path']);
-		$cd_response = WPDatabaseBackupCD::upload_backup_to_clouddrive($file_info['file_path'], $file_info['file_path']);
+		$bb_response = WPDBBackupBB::upload_backup_to_backblaze($file_info['file_path'], $file_info['file_path']);
+		$cd_response = WPDBBackupCD::upload_backup_to_clouddrive($file_info['file_path'], $file_info['file_path']);
 		if((isset($bb_response['success']) && $bb_response['success']) || (isset($cd_response['success']) && $cd_response['success'])){
 			 return array('success' => true, 'message'=>esc_html__('File uploaded', 'wpdbbkp'));
 		}else{
@@ -524,9 +524,9 @@ if ( ! function_exists( 'wpdbbkp_cron_create_mysql_backup' ) ) {
 
 			if ( $sql_filename ) {
 				$tmp_args = [$sql_filename, $sql_filename, $args['logFile'], $args['logMessage'], 'Local,'];
-				WPDatabaseBackupBB::wp_db_backup_completed( $tmp_args );
-				WPDatabaseBackupCD::wp_db_backup_completed( $tmp_args );
-				WPDatabaseBackupGenericS3::wp_db_backup_completed( $tmp_args );
+				WPDBBackupBB::wp_db_backup_completed( $tmp_args );
+				WPDBBackupCD::wp_db_backup_completed( $tmp_args );
+				WPDBBackupGenericS3::wp_db_backup_completed( $tmp_args );
 
 				wp_delete_file( $sql_filename );
 				wp_delete_file( $progressFile );

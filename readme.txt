@@ -78,7 +78,7 @@ Bug reports for WP Database Backup  are [welcomed on GitHub](https://github.com/
 
 == Changelog ==
 = 7.18 =
-* 17-12-2026
+* 18-12-2026
 * Fix: Multisite sub-site Administrators could download and restore the entire network database. Backup, download, restore, and delete now require a Super Admin.
 * Fix: PHP SQL dumps wrote WordPress's % placeholder into the file, so a later restore stored each percent 65 bytes longer and corrupted serialized values.
 

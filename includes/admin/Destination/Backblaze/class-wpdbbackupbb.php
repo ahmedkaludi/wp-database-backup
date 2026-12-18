@@ -12,14 +12,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 
 
-add_action( 'wpdbbkp_db_backup_completed', array( 'WPDatabaseBackupBB', 'wp_db_backup_completed' ) );
+add_action( 'wpdbbkp_db_backup_completed', array( 'WPDBBackupBB', 'wp_db_backup_completed' ) );
 
 /**
- * WPDatabaseBackupBB Class.
+ * WPDBBackupBB Class.
  *
- * @class WPDatabaseBackupBB
+ * @class WPDBBackupBB
  */
-class WPDatabaseBackupBB {
+class WPDBBackupBB {
 
 // Function to upload files to Backblaze B2
 public static function upload_backup_to_backblaze($file_path, $file_name) {
@@ -284,7 +284,7 @@ public static function upload_single_file($file_path, $file_name, $auth_token, $
 			
 			try {
 		
-                $ret = WPDatabaseBackupBB::upload_backup_to_backblaze($args[1], $args[1]);
+                $ret = WPDBBackupBB::upload_backup_to_backblaze($args[1], $args[1]);
 				$args[2] = $args[2] .$ret['message'];
                 if ($ret['success']) {
                     $args[4] .= 'Backblaze, ';
